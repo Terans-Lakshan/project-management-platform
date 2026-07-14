@@ -1,58 +1,103 @@
-datasource db {
-  provider = "mysql"
-}
-
 generator client {
   provider = "prisma-client-js"
 }
 
+datasource db {
+  provider = "mysql"
+ 
+}
+
 enum Role {
-  Administrator
-  Project_Manager
-  Member
+  ADMIN
+  PROJECT_MANAGER
+  TEAM_MEMBER
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
 }
 
 model User {
-  user_id        Int             @id @default(autoincrement())
-  name           String
-  email          String          @unique
-  role           Role            @default(Member)
-  password       String
-  createdAt      DateTime        @default(now())
-  managedProjects Project[]      @relation("ProjectManager")
-  projectMemberships ProjectMember[]
-  assignedTasks   TaskAssignment[]
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  password    String
+  role        Role
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  managedProjects Project[]       @relation("ProjectManager")
+  projectMembers  ProjectMember[]
+  assignedTasks   Task[]          @relation("AssignedTasks")
+  createdTasks    Task[]          @relation("CreatedTasks")
 }
 
 model Project {
-  project_id       Int             @id @default(autoincrement())
-  project_name     String
-  project_manager_id Int
-  project_manager  User            @relation("ProjectManager", fields: [project_manager_id], references: [user_id])
-  tasks            Task[]
-  members          ProjectMember[]
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  status      ProjectStatus @default(PLANNING)
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  managerId   Int
+  manager     User @relation("ProjectManager", fields: [managerId], references: [id])
+
+  members     ProjectMember[]
+  tasks       Task[]
 }
 
 model ProjectMember {
-  project_id Int
-  project    Project @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-  user_id    Int
-  user       User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-  @@id([project_id, user_id])
+  id        Int @id @default(autoincrement())
+
+  projectId Int
+  userId    Int
+
+  project   Project @relation(fields: [projectId], references: [id])
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
 }
 
 model Task {
-  task_id    Int              @id @default(autoincrement())
-  title      String
-  project_id Int
-  project    Project          @relation(fields: [project_id], references: [project_id], onDelete: Cascade)
-  assignedUsers TaskAssignment[]
-}
+  id          Int @id @default(autoincrement())
 
-model TaskAssignment {
-  task_id Int
-  task    Task @relation(fields: [task_id], references: [task_id], onDelete: Cascade)
-  user_id Int
-  user       User    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-  @@id([task_id, user_id])
+  title       String
+  description String?
+
+  status      TaskStatus @default(TODO)
+  priority    Priority @default(MEDIUM)
+
+  dueDate     DateTime?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  projectId   Int
+  project      Project @relation(fields: [projectId], references: [id])
+
+  assignedToId Int
+  assignedTo   User @relation("AssignedTasks", fields: [assignedToId], references: [id])
+
+  createdById Int
+  createdBy   User @relation("CreatedTasks", fields: [createdById], references: [id])
 }
