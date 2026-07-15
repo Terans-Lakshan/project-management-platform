@@ -4,100 +4,129 @@ generator client {
 
 datasource db {
   provider = "mysql"
- 
-}
-
-enum Role {
-  ADMIN
-  PROJECT_MANAGER
-  TEAM_MEMBER
-}
-
-enum ProjectStatus {
-  PLANNING
-  ACTIVE
-  COMPLETED
-  CANCELLED
-}
-
-enum TaskStatus {
-  TODO
-  IN_PROGRESS
-  REVIEW
-  COMPLETED
-}
-
-enum Priority {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-
-model User {
-  id          Int      @id @default(autoincrement())
-  name        String
-  email       String   @unique
-  password    String
-  role        Role
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  managedProjects Project[]       @relation("ProjectManager")
-  projectMembers  ProjectMember[]
-  assignedTasks   Task[]          @relation("AssignedTasks")
-  createdTasks    Task[]          @relation("CreatedTasks")
+  url      = env("DATABASE_URL")
 }
 
 model Project {
-  id          Int      @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   title       String
   description String?
-  status      ProjectStatus @default(PLANNING)
+  status      project_status @default(PLANNING)
   startDate   DateTime?
   endDate     DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
-  managerId   Int
-  manager     User @relation("ProjectManager", fields: [managerId], references: [id])
+  managerId Int
 
-  members     ProjectMember[]
-  tasks       Task[]
+  manager User @relation(fields: [managerId], references: [id])
+
+  projectmember ProjectMember[]
+  task          Task[]
+
+  @@index([managerId])
 }
 
 model ProjectMember {
-  id        Int @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
   projectId Int
   userId    Int
 
-  project   Project @relation(fields: [projectId], references: [id])
-  user      User    @relation(fields: [userId], references: [id])
+  project Project @relation(fields: [projectId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
 
   @@unique([projectId, userId])
 }
 
 model Task {
-  id          Int @id @default(autoincrement())
+  id Int @id @default(autoincrement())
 
-  title       String
+  title String
+
   description String?
 
-  status      TaskStatus @default(TODO)
-  priority    Priority @default(MEDIUM)
+  status task_status @default(TODO)
 
-  dueDate     DateTime?
+  priority task_priority @default(MEDIUM)
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  dueDate DateTime?
 
-  projectId   Int
-  project      Project @relation(fields: [projectId], references: [id])
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  projectId Int
 
   assignedToId Int
-  assignedTo   User @relation("AssignedTasks", fields: [assignedToId], references: [id])
 
   createdById Int
-  createdBy   User @relation("CreatedTasks", fields: [createdById], references: [id])
+
+  project Project @relation(fields: [projectId], references: [id])
+
+  assignedTo User @relation("task_assignedToIdTouser", fields: [assignedToId], references: [id])
+
+  createdBy User @relation("task_createdByIdTouser", fields: [createdById], references: [id])
+}
+
+model User {
+  id Int @id @default(autoincrement())
+
+  name String
+
+  email String @unique
+
+  password String
+
+  role Role @default(TEAM_MEMBER)
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  managedProjects Project[]
+
+  projectmember ProjectMember[]
+
+  assignedTasks Task[] @relation("task_assignedToIdTouser")
+
+  createdTasks Task[] @relation("task_createdByIdTouser")
+}
+
+enum project_status {
+  PLANNING
+
+  ACTIVE
+
+  COMPLETED
+
+  CANCELLED
+}
+
+enum task_status {
+  TODO
+
+  IN_PROGRESS
+
+  REVIEW
+
+  COMPLETED
+}
+
+enum task_priority {
+  LOW
+
+  MEDIUM
+
+  HIGH
+
+  CRITICAL
+}
+
+enum Role {
+  ADMINISTRATOR
+
+  PROJECT_MANAGER
+
+  TEAM_MEMBER
 }
